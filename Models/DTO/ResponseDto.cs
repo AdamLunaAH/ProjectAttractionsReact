@@ -1,0 +1,28 @@
+﻿namespace Models.DTO;
+
+// Generic response DTOs for paginated results and single items
+public class ResponsePageDto<T>
+{
+#if DEBUG
+    //Only used in debug mode to show the connection string
+    public string ConnectionString { get; init; }
+#endif
+
+
+    public List<T> PageItems { get; init; }
+    public int DbItemsCount { get; init; }
+
+    public int PageNr { get; init; }
+    public int PageSize { get; init; }
+    public int PageCount => (int)Math.Ceiling((double)DbItemsCount / PageSize);
+}
+
+
+public class ResponseItemDto<T>
+{
+    public T Item { get; set; }
+#if DEBUG
+    public string ConnectionString { get; set; }
+#endif
+    public string ErrorMessage { get; set; }
+}
