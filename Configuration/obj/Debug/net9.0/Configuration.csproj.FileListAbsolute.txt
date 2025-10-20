@@ -62,3 +62,15 @@ H:\OneDrive\_web development\Dataatkomster i NET\Projects\ProjectAttractions_Ada
 H:\OneDrive\_web development\Dataatkomster i NET\Projects\ProjectAttractions_Adam_Axelsson-Hedman\ProjectAttractions\Configuration\obj\Debug\net9.0\refint\Configuration.dll
 H:\OneDrive\_web development\Dataatkomster i NET\Projects\ProjectAttractions_Adam_Axelsson-Hedman\ProjectAttractions\Configuration\obj\Debug\net9.0\Configuration.pdb
 H:\OneDrive\_web development\Dataatkomster i NET\Projects\ProjectAttractions_Adam_Axelsson-Hedman\ProjectAttractions\Configuration\obj\Debug\net9.0\ref\Configuration.dll
+H:\OneDrive\_web development\Dataatkomster i NET\Projects\react-test\ProjectAttractions\Configuration\bin\Debug\net9.0\Configuration.deps.json
+H:\OneDrive\_web development\Dataatkomster i NET\Projects\react-test\ProjectAttractions\Configuration\bin\Debug\net9.0\Configuration.dll
+H:\OneDrive\_web development\Dataatkomster i NET\Projects\react-test\ProjectAttractions\Configuration\bin\Debug\net9.0\Configuration.pdb
+H:\OneDrive\_web development\Dataatkomster i NET\Projects\react-test\ProjectAttractions\Configuration\obj\Debug\net9.0\Configuration.csproj.AssemblyReference.cache
+H:\OneDrive\_web development\Dataatkomster i NET\Projects\react-test\ProjectAttractions\Configuration\obj\Debug\net9.0\Configuration.GeneratedMSBuildEditorConfig.editorconfig
+H:\OneDrive\_web development\Dataatkomster i NET\Projects\react-test\ProjectAttractions\Configuration\obj\Debug\net9.0\Configuration.AssemblyInfoInputs.cache
+H:\OneDrive\_web development\Dataatkomster i NET\Projects\react-test\ProjectAttractions\Configuration\obj\Debug\net9.0\Configuration.AssemblyInfo.cs
+H:\OneDrive\_web development\Dataatkomster i NET\Projects\react-test\ProjectAttractions\Configuration\obj\Debug\net9.0\Configuration.csproj.CoreCompileInputs.cache
+H:\OneDrive\_web development\Dataatkomster i NET\Projects\react-test\ProjectAttractions\Configuration\obj\Debug\net9.0\Configuration.dll
+H:\OneDrive\_web development\Dataatkomster i NET\Projects\react-test\ProjectAttractions\Configuration\obj\Debug\net9.0\refint\Configuration.dll
+H:\OneDrive\_web development\Dataatkomster i NET\Projects\react-test\ProjectAttractions\Configuration\obj\Debug\net9.0\Configuration.pdb
+H:\OneDrive\_web development\Dataatkomster i NET\Projects\react-test\ProjectAttractions\Configuration\obj\Debug\net9.0\ref\Configuration.dll
