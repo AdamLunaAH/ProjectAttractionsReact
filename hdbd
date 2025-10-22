@@ -1,0 +1,71 @@
+using System.Text.Json;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Configuration.UserSecrets;
+using Microsoft.Extensions.Hosting;
+using System.Reflection;
+
+namespace Configuration.Extensions;
+
+public static class SecretsExtensions
+{
+    private const string AppSettingsFile = "appsettings.json";
+
+    /// <summary>
+    /// Adds configuration from user secrets (default) or falls back to appsettings.json if not found.
+    /// </summary>
+    public static IConfigurationBuilder AddSecrets(this IConfigurationBuilder config, IHostEnvironment environment, string appFolder)
+    {
+        var currentDir = Directory.GetCurrentDirectory();
+
+#if DEBUG
+        config.SetBasePath(Path.Combine(currentDir, "..", appFolder))
+              .AddJsonFile(AppSettingsFile, optional: true, reloadOnChange: true);
+#else
+        config.SetBasePath(currentDir)
+              .AddJsonFile(AppSettingsFile, optional: true, reloadOnChange: true);
+#endif
+
+        // Temporarily build configuration to read any settings
+        var tempConfig = config.Build();
+        string? secretStorage = tempConfig["ApplicationSecrets:SecretStorage"];
+
+        Console.WriteLine($"Secret storage type: {secretStorage ?? "(not set)"}");
+
+        var assembly = Assembly.Load("Configuration");
+        bool userSecretsLoaded = false;
+
+        try
+        {
+            // Always try to load user secrets first
+            config.AddUserSecrets(assembly);
+            var testBuild = config.Build();
+
+            // Check if secrets actually contain any relevant values
+            var secretSection = testBuild.GetSection("ApplicationSecrets");
+            if (secretSection.Exists() && secretSection.GetChildren().Any())
+            {
+                Console.WriteLine("Loaded configuration from User Secrets (AppData).");
+                userSecretsLoaded = true;
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"User Secrets not found or failed to load: {ex.Message}");
+        }
+
+        if (!userSecretsLoaded)
+        {
+            Console.WriteLine("Falling back to appsettings.json configuration.");
+            config.AddJsonFile(AppSettingsFile, optional: false, reloadOnChange: true);
+        }
+
+        // If you later add Azure Key Vault or other secret sources, you can expand this section
+        if (!environment.IsDevelopment())
+        {
+            // Example placeholder if Azure Key Vault or other storage is used in production
+            Console.WriteLine("Production environment detected (Azure Key Vault not yet implemented).");
+        }
+
+        return config;
+    }
+}
