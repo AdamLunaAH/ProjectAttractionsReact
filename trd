@@ -1,0 +1,79 @@
+using System.Text.Json;
+using Microsoft.Extensions.Configuration;
+using Azure.Identity;
+using Azure.Security.KeyVault.Secrets;
+using Microsoft.Extensions.Configuration.UserSecrets;
+using Microsoft.Extensions.Hosting;
+
+namespace Configuration.Extensions;
+
+public static class SecretsExtensions
+{
+    private const string _appsettingfile = "appsettings.json";
+
+    /// <summary>
+    /// Loads secrets only in deployment (Production) environment.
+    /// Defaults to User Secrets stored in AppData, 
+    /// and falls back to appsettings.json if no user secrets are found.
+    /// </summary>
+    public static IConfigurationBuilder AddSecrets(this IConfigurationBuilder config, IHostEnvironment environment, string appFolder)
+    {
+        if (!environment.IsProduction())
+        {
+            throw new InvalidOperationException("Secrets configuration should only run in a deployment (Production) environment.");
+        }
+
+        var currentDir = Directory.GetCurrentDirectory();
+        config.SetBasePath(currentDir)
+              .AddJsonFile(_appsettingfile, optional: true, reloadOnChange: true);
+
+        // Build a temporary config to read current settings
+        var tempConfig = config.Build();
+        string secretStorage = tempConfig.GetValue<string>("ApplicationSecrets:SecretStorage");
+
+        Console.WriteLine($"[Secrets] Running in Production. Secret storage type: {secretStorage ?? "Not specified"}");
+
+        // Load secrets via User Secrets first
+        try
+        {
+            var assembly = System.Reflection.Assembly.Load("Configuration");
+            config.AddUserSecrets(assembly, optional: true);
+
+            // Read the UserSecretsId to locate secrets file in AppData
+            var userSecretsIdAttribute = assembly.GetCustomAttributes(typeof(UserSecretsIdAttribute), false)
+                .FirstOrDefault() as UserSecretsIdAttribute;
+            var userSecretsId = userSecretsIdAttribute?.UserSecretsId;
+
+            if (!string.IsNullOrEmpty(userSecretsId))
+            {
+                var secretsFile = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                    "Microsoft",
+                    "UserSecrets",
+                    userSecretsId,
+                    "secrets.json"
+                );
+
+                if (File.Exists(secretsFile))
+                {
+                    var json = File.ReadAllText(secretsFile);
+                    if (!string.IsNullOrWhiteSpace(json))
+                    {
+                        Console.WriteLine($"[Secrets] Loaded User Secrets from: {secretsFile}");
+                        return config;
+                    }
+                }
+            }
+
+            Console.WriteLine("[Secrets] User Secrets not found or empty — falling back to appsettings.json.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[Secrets] Failed to load User Secrets. Falling back to appsettings.json. ({ex.Message})");
+        }
+
+        // Fallback to appsettings.json if secrets are missing
+        config.AddJsonFile(_appsettingfile, optional: false, reloadOnChange: true);
+        return config;
+    }
+}
