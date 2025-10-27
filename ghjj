@@ -1,0 +1,210 @@
+import { useSearchParams } from "react-router-dom";
+import { useEffect, useState } from "react";
+
+// --- DTOs & Interfaces ---
+export interface IProduct {
+  id: number;
+  name: string;
+  category: string;
+  price: number;
+}
+
+export interface ResponsePageDto<T> {
+  pageItems: T[];
+  dbItemsCount: number;
+  pageNr: number;
+  pageSize: number;
+  pageCount: number;
+}
+
+// --- Reusable API call ---
+async function fetchData(
+  searchField: string,
+  searchString: string,
+  searchNumber: number | null,
+  page: number,
+  pageSize: number
+): Promise<ResponsePageDto<IProduct>> {
+  const query = new URLSearchParams({
+    field: searchField,
+    search: searchString,
+    page: page.toString(),
+    pageSize: pageSize.toString(),
+  });
+
+  if (searchNumber !== null) {
+    query.append("searchNumber", searchNumber.toString());
+  }
+
+  const url = `https://localhost:5001/api/products?${query.toString()}`;
+  const response = await fetch(url);
+
+  if (!response.ok) {
+    throw new Error(`Error fetching data: ${response.statusText}`);
+  }
+
+  const data: ResponsePageDto<IProduct> = await response.json();
+  return data;
+}
+
+// --- React Component ---
+export default function ProductList() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [responseData, setResponseData] = useState<ResponsePageDto<IProduct> | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // --- Query params ---
+  const searchField = searchParams.get("field") || "name";
+  const searchString = searchParams.get("search") || "";
+  const searchNumber = searchParams.get("searchNumber")
+    ? parseInt(searchParams.get("searchNumber")!)
+    : null;
+  const page = parseInt(searchParams.get("page") || "1");
+  const pageSize = parseInt(searchParams.get("pageSize") || "10");
+
+  // --- Fetch data ---
+  useEffect(() => {
+    const loadData = async () => {
+      setLoading(true);
+      setError(null);
+
+      try {
+        const data = await fetchData(
+          searchField,
+          searchString,
+          searchNumber,
+          page,
+          pageSize
+        );
+        setResponseData(data);
+      } catch (err) {
+        setError((err as Error).message);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadData();
+  }, [searchField, searchString, searchNumber, page, pageSize]);
+
+  // --- Param helpers ---
+  const updateParams = (updates: Record<string, string>) => {
+    const newParams = new URLSearchParams(searchParams);
+    for (const [key, value] of Object.entries(updates)) {
+      if (value) newParams.set(key, value);
+      else newParams.delete(key);
+    }
+    setSearchParams(newParams);
+  };
+
+  // --- Handlers ---
+  const handleSearchStringChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    updateParams({ search: e.target.value, page: "1" });
+  };
+
+  const handleSearchNumberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const val = e.target.value;
+    updateParams({ searchNumber: val ? val : "", page: "1" });
+  };
+
+  const handleFieldChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    updateParams({ field: e.target.value, page: "1" });
+  };
+
+  const handlePageSizeChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    updateParams({ pageSize: e.target.value, page: "1" });
+  };
+
+  const goToPage = (newPage: number) => {
+    updateParams({ page: newPage.toString() });
+  };
+
+  // --- Render ---
+  const products = responseData?.pageItems ?? [];
+  const totalPages = responseData?.pageCount ?? 1;
+  const totalItems = responseData?.dbItemsCount ?? 0;
+
+  return (
+    <div>
+      <h2>Product Search</h2>
+
+      {/* 🔹 Filters */}
+      <div style={{ marginBottom: "1rem" }}>
+        <label>
+          Field:&nbsp;
+          <select value={searchField} onChange={handleFieldChange}>
+            <option value="name">Name</option>
+            <option value="category">Category</option>
+            <option value="description">Description</option>
+          </select>
+        </label>
+
+        <label style={{ marginLeft: "1rem" }}>
+          Text Search:&nbsp;
+          <input
+            type="text"
+            value={searchString}
+            onChange={handleSearchStringChange}
+            placeholder="Search text..."
+          />
+        </label>
+
+        <label style={{ marginLeft: "1rem" }}>
+          Number Search:&nbsp;
+          <input
+            type="number"
+            value={searchNumber ?? ""}
+            onChange={handleSearchNumberChange}
+            placeholder="Search number..."
+          />
+        </label>
+
+        <label style={{ marginLeft: "1rem" }}>
+          Page Size:&nbsp;
+          <select value={pageSize} onChange={handlePageSizeChange}>
+            <option value="5">5</option>
+            <option value="10">10</option>
+            <option value="20">20</option>
+          </select>
+        </label>
+      </div>
+
+      {/* 🔹 Results */}
+      {loading && <p>Loading...</p>}
+      {error && <p style={{ color: "red" }}>{error}</p>}
+
+      {!loading && !error && (
+        <>
+          <p>
+            Showing page {page} of {totalPages} — Total items: {totalItems}
+          </p>
+
+          <ul>
+            {products.map((p) => (
+              <li key={p.id}>
+                #{p.id} — {p.name} ({p.category}) — ${p.price}
+              </li>
+            ))}
+          </ul>
+
+          {/* 🔹 Pagination */}
+          <div style={{ marginTop: "1rem" }}>
+            <button onClick={() => goToPage(page - 1)} disabled={page <= 1}>
+              Prev
+            </button>
+            <span style={{ margin: "0 1rem" }}>
+              Page {page} / {totalPages}
+            </span>
+            <button
+              onClick={() => goToPage(page + 1)}
+              disabled={page >= totalPages}
+            >
+              Next
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
